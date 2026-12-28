@@ -1,0 +1,35 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: ru-RU
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup Параметры
+
+	annotation PBI_QueryGroupOrder = 0
+
+queryGroup Функции
+
+	annotation PBI_QueryGroupOrder = 1
+
+queryGroup Staging
+
+	annotation PBI_QueryGroupOrder = 2
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["TMDLView_Desktop","DevMode"]
+
+annotation PBI_QueryOrder = ["Год","Территория","Факт_Объём","Факт_Темпы","_Меры","pDataFolder","fxReadWide","stg_Volume","stg_Growth","stg_RegionRef"]
+
+ref table Год
+ref table Территория
+ref table Факт_Объём
+ref table Факт_Темпы
+ref table _Меры
+
+ref cultureInfo en-US
+

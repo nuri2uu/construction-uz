@@ -1,0 +1,83 @@
+expression pDataFolder = "C:\Construction_UZ\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 5a486531-0201-43e0-bd81-d544bb08d0dc
+	queryGroup: Параметры
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression fxReadWide =
+		(fileName as text, valueColumn as text) as table =>
+		let
+		    Source = Csv.Document(
+		        File.Contents(pDataFolder & "raw\" & fileName),
+		        [Delimiter = ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    Unpivoted = Table.UnpivotOtherColumns(Promoted, {"Code", "Klassifikator", "Klassifikator_ru"}, "Year", valueColumn),
+		    Typed = Table.TransformColumnTypes(
+		        Unpivoted,
+		        {{"Code", type text}, {"Year", Int64.Type}, {valueColumn, type number}},
+		        "en-US"
+		    ),
+		    Result = Table.SelectColumns(Typed, {"Code", "Year", valueColumn})
+		in
+		    Result
+	lineageTag: 2c21a4b6-c51a-4990-b440-b0841534f73a
+	queryGroup: Функции
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
+
+expression stg_Volume =
+		let
+		    Source = fxReadWide("construction_volume_annual.csv", "Volume"),
+		    // 0 = территории в этом году не было (создана позже / входила в другой район)
+		    NonZero = Table.SelectRows(Source, each [Volume] <> null and [Volume] <> 0)
+		in
+		    NonZero
+	lineageTag: d57b64f7-8728-4717-bd9c-a09719a06ba0
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression stg_Growth =
+		let
+		    Source = fxReadWide("construction_growth_annual.csv", "Index"),
+		    NonZero = Table.SelectRows(Source, each [Index] <> null and [Index] <> 0)
+		in
+		    NonZero
+	lineageTag: 2d070527-5f3f-4a0c-b426-2e598f6d470d
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression stg_RegionRef =
+		let
+		    Source = Csv.Document(
+		        File.Contents(pDataFolder & "ref\regions.csv"),
+		        [Delimiter = ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    Typed = Table.TransformColumnTypes(
+		        Promoted,
+		        {{"region_code", type text}, {"region_short", type text}, {"macro_zone", type text}, {"sort_order", Int64.Type}}
+		    ),
+		    Renamed = Table.RenameColumns(
+		        Typed,
+		        {{"region_code", "Код региона"}, {"region_short", "Регион"}, {"macro_zone", "Макрорегион"}, {"sort_order", "Порядок региона"}}
+		    )
+		in
+		    Renamed
+	lineageTag: e15dd35f-55dc-4ef1-a484-f1748d2ab540
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

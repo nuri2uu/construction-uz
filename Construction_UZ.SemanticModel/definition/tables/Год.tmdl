@@ -1,0 +1,21 @@
+table Год
+	lineageTag: fdfefab1-4965-440e-b4c6-b06c54507259
+
+	column Год
+		dataType: int64
+		formatString: 0
+		lineageTag: 98ebcd59-bd9f-46e3-bab5-37b6a2e17ed2
+		summarizeBy: none
+		sourceColumn: Год
+
+	partition Год = m
+		mode: import
+		source =
+				let
+				    Years = List.Sort(List.Distinct(stg_Volume[Year])),
+				    Source = Table.FromColumns({Years}, type table [#"Год" = Int64.Type])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

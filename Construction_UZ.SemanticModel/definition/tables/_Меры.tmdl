@@ -1,0 +1,302 @@
+table _Меры
+	lineageTag: eea2b402-806e-49db-bf10-d787db724655
+
+	/// Объём работ в текущих ценах за год (при выборе нескольких лет — за последний)
+	measure 'Объём, млрд сум' =
+			VAR _y = MAX ( 'Год'[Год] )
+			RETURN
+			    CALCULATE ( SUM ( 'Факт_Объём'[Объём, млрд сум] ), 'Год'[Год] = _y )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: 84f327fa-2bed-4850-a054-7698fd4b5b12
+
+	measure 'Объём, трлн сум' = DIVIDE ( [Объём, млрд сум], 1000 )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: 1cb9fa4b-fcb6-461f-916f-33fee2a0e500
+
+	measure 'Объём ПГ, млрд сум' =
+			VAR _y = MAX ( 'Год'[Год] )
+			RETURN
+			    CALCULATE ( [Объём, млрд сум], 'Год'[Год] = _y - 1 )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: b21b8c43-93c3-4952-8865-43771744137d
+
+	/// Объём последнего года, пересчитанный цепным ИФО на каждый год (цены последнего года)
+	measure 'Объём в сопоставимых ценах, млрд сум' =
+			VAR _last = [Последний год]
+			VAR _volLast = CALCULATE ( [Объём, млрд сум], 'Год'[Год] = _last )
+			VAR _idxLast = CALCULATE ( [ИФО, база = 100], 'Год'[Год] = _last )
+			RETURN
+			    DIVIDE ( _volLast * [ИФО, база = 100], _idxLast )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: c5f437cf-a2d0-4164-a47a-bb41f58138eb
+
+	measure 'Нераспределённый объём, млрд сум' = CALCULATE ( [Объём, млрд сум], 'Территория'[Тип] = "Не распределено" )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: d6738b77-ac73-445e-88d0-30ce64b94ef6
+
+	measure _Уровень =
+			-- уровень, с которого брать официальный индекс:
+			-- 1 = республика, 2 = регионы, 3 = районы/города
+			SWITCH (
+			    TRUE (),
+			    ISINSCOPE ( 'Территория'[Район] ) || ISFILTERED ( 'Территория'[Район] ), 3,
+			    SELECTEDVALUE ( 'Территория'[Уровень №] ) = 1, 1,
+			    ISFILTERED ( 'Территория'[Тип] ), 3,
+			    ISINSCOPE ( 'Территория'[Регион] ) || ISFILTERED ( 'Территория'[Регион] )
+			        || ISINSCOPE ( 'Территория'[Регион (полн.)] ) || ISFILTERED ( 'Территория'[Регион (полн.)] )
+			        || ISINSCOPE ( 'Территория'[Макрорегион] ) || ISFILTERED ( 'Территория'[Макрорегион] ), 2,
+			    1
+			)
+		formatString: 0
+		isHidden
+		displayFolder: 9. Служебные
+		lineageTag: 7e9d310e-ee71-45ba-9f6e-068971137c05
+
+	/// Индекс физического объёма к предыдущему году, %. По группе территорий — средневзвешенный по объёму прошлого года
+	measure 'ИФО, %' =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _lvl = [_Уровень]
+			VAR _rows =
+			    CALCULATETABLE ( 'Факт_Темпы', 'Год'[Год] = _y, 'Территория'[Уровень №] = _lvl )
+			RETURN
+			    IF (
+			        COUNTROWS ( _rows ) = 1,
+			        MAXX ( _rows, 'Факт_Темпы'[Индекс, %] ),
+			        DIVIDE (
+			            SUMX ( _rows, 'Факт_Темпы'[Объём в ценах ПГ, млрд сум] ),
+			            SUMX ( _rows, 'Факт_Темпы'[Объём ПГ, млрд сум] )
+			        ) * 100
+			    )
+		formatString: 0.0
+		displayFolder: 2. Динамика
+		lineageTag: 06266c95-25b9-445d-94df-dab297f8cafd
+
+	measure 'Реальный рост, %' =
+			VAR _i = [ИФО, %]
+			RETURN
+			    IF ( NOT ISBLANK ( _i ), _i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Динамика
+		lineageTag: ec2688dd-80fd-4e2f-9bea-35c9283d7a8a
+
+	measure 'Номинальный рост, %' =
+			VAR _r = DIVIDE ( [Объём, млрд сум], [Объём ПГ, млрд сум] )
+			RETURN
+			    IF ( NOT ISBLANK ( _r ), _r - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Динамика
+		lineageTag: 49c30372-458f-4fee-8b17-6ff1e0b8a541
+
+	/// Номинальный индекс / ИФО - 1
+	measure 'Рост цен (дефлятор), %' =
+			VAR _nom = DIVIDE ( [Объём, млрд сум], [Объём ПГ, млрд сум] )
+			VAR _real = DIVIDE ( [ИФО, %], 100 )
+			RETURN
+			    IF ( _nom > 0 && _real > 0, _nom / _real - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Динамика
+		lineageTag: 5b5bb93e-24f0-45c5-b4f1-5dba7725e2ce
+
+	/// Цепной индекс физического объёма, первый год ряда = 100
+	measure 'ИФО, база = 100' =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _base = CALCULATE ( MIN ( 'Год'[Год] ), REMOVEFILTERS ( 'Год' ) )
+			VAR _years = FILTER ( ALL ( 'Год'[Год] ), 'Год'[Год] > _base && 'Год'[Год] <= _y )
+			RETURN
+			    IF ( _y = _base, 100, 100 * PRODUCTX ( _years, DIVIDE ( [ИФО, %], 100 ) ) )
+		formatString: 0.0
+		displayFolder: 2. Динамика
+		lineageTag: b1831998-baee-4647-b4ef-1030247637a6
+
+	measure 'Реальный рост, ср.-год. 5 лет' =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _years = FILTER ( ALL ( 'Год'[Год] ), 'Год'[Год] > _y - 5 && 'Год'[Год] <= _y )
+			VAR _n = COUNTROWS ( FILTER ( _years, NOT ISBLANK ( [ИФО, %] ) ) )
+			VAR _p = PRODUCTX ( _years, DIVIDE ( [ИФО, %], 100 ) )
+			RETURN
+			    IF ( _n = 5, _p ^ ( 1 / 5 ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Динамика
+		lineageTag: a09d61bb-9738-4d77-9a19-fd36d29d8ef9
+
+	measure 'Номинальный рост, ср.-год. 5 лет' =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _v = [Объём, млрд сум]
+			VAR _v5 = CALCULATE ( [Объём, млрд сум], 'Год'[Год] = _y - 5 )
+			RETURN
+			    IF ( _v > 0 && _v5 > 0, ( _v / _v5 ) ^ ( 1 / 5 ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Динамика
+		lineageTag: a4d971cc-c8b0-482c-ba29-b61a2b45dda1
+
+	/// Прирост в ценах прошлого года / объём республики прошлого года
+	measure 'Вклад в реальный рост, п.п.' =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _lvl = [_Уровень]
+			VAR _rows =
+			    CALCULATETABLE ( 'Факт_Темпы', 'Год'[Год] = _y, 'Территория'[Уровень №] = _lvl )
+			VAR _gain =
+			    SUMX ( _rows, 'Факт_Темпы'[Объём в ценах ПГ, млрд сум] - 'Факт_Темпы'[Объём ПГ, млрд сум] )
+			VAR _basePY =
+			    CALCULATE ( [Объём, млрд сум], 'Год'[Год] = _y - 1, REMOVEFILTERS ( 'Территория' ) )
+			RETURN
+			    IF ( _lvl >= 2, DIVIDE ( _gain, _basePY ) * 100 )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: 2. Динамика
+		lineageTag: f42244ef-c4c2-4830-afd7-261d67143373
+
+	measure 'Доля в республике, %' =
+			DIVIDE (
+			    [Объём, млрд сум],
+			    CALCULATE ( [Объём, млрд сум], REMOVEFILTERS ( 'Территория' ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 3. Структура
+		lineageTag: 66b6407a-84f3-4ae1-b3d7-f7b2a48a54a6
+
+	measure 'Доля в регионе, %' =
+			DIVIDE (
+			    [Объём, млрд сум],
+			    CALCULATE ( [Объём, млрд сум], REMOVEFILTERS ( 'Территория' ), VALUES ( 'Территория'[Код региона] ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 3. Структура
+		lineageTag: e34903a3-263b-4158-b8d0-b6b1600ccb74
+
+	measure 'Доля нераспределённого, %' = DIVIDE ( [Нераспределённый объём, млрд сум], [Объём, млрд сум] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: 3. Структура
+		lineageTag: 38a9a0d7-1906-476a-a56e-09e8d5023e7c
+
+	measure 'Объём, топ-10 районов' =
+			VAR _cur = [Объём, млрд сум]
+			VAR _type = SELECTEDVALUE ( 'Территория'[Тип] )
+			VAR _list =
+			    CALCULATETABLE (
+			        VALUES ( 'Территория'[Район] ),
+			        ALLSELECTED ( 'Территория'[Район] ),
+			        'Территория'[Уровень №] = 3,
+			        'Территория'[Тип] <> "Не распределено"
+			    )
+			VAR _rank = RANKX ( _list, [Объём, млрд сум], _cur, DESC )
+			RETURN
+			    IF ( _type <> "Не распределено" && _rank <= 10, _cur )
+		formatString: #,0.0
+		displayFolder: 3. Структура
+		lineageTag: 2aad64ff-926e-4b85-bf65-899a53cab998
+
+	measure '_Доля (scatter)' = IF ( NOT ISBLANK ( [Реальный рост, ср.-год. 5 лет] ), [Доля в республике, %] )
+		formatString: 0.0%;-0.0%;0.0%
+		isHidden
+		displayFolder: 9. Служебные
+		lineageTag: e4c2fa09-87d8-4b84-a95f-3b82360efedf
+
+	measure 'Последний год' = CALCULATE ( MAX ( 'Факт_Объём'[Год] ), REMOVEFILTERS () )
+		formatString: 0
+		displayFolder: 9. Служебные
+		lineageTag: 26f0ee30-7cf9-4974-a458-d76bd0feaae5
+
+	measure 'Выбранный год' = MAX ( 'Год'[Год] )
+		formatString: 0
+		displayFolder: 9. Служебные
+		lineageTag: 500ff30d-8324-407a-8376-c5da2efc0793
+
+	measure Подзаголовок =
+			VAR _y = MAX ( 'Год'[Год] )
+			VAR _reg = SELECTEDVALUE ( 'Территория'[Регион (полн.)] )
+			VAR _macro = SELECTEDVALUE ( 'Территория'[Макрорегион] )
+			VAR _scope =
+			    SWITCH (
+			        TRUE (),
+			        ISFILTERED ( 'Территория'[Регион] ) && NOT ISBLANK ( _reg ), _reg,
+			        ISFILTERED ( 'Территория'[Регион] ), "регионов выбрано: " & COUNTROWS ( VALUES ( 'Территория'[Регион] ) ),
+			        ISFILTERED ( 'Территория'[Макрорегион] ) && NOT ISBLANK ( _macro ), _macro & " макрорегион",
+			        "Республика Узбекистан"
+			    )
+			RETURN
+			    _scope & "   ·   " & _y & " г.   ·   млрд сум, текущие цены"
+		displayFolder: 9. Служебные
+		lineageTag: 9e6baf33-4eb4-45da-a422-21ae760b6684
+
+	measure 'Заголовок: регионы' = "Объём работ по регионам, " & [Выбранный год] & " г., млрд сум"
+		displayFolder: 9. Служебные
+		lineageTag: 7801eb89-6a92-415d-9c3a-7523c224666a
+
+	measure 'Заголовок: сопоставимые цены' = "Объём в текущих и сопоставимых ценах (цены " & [Последний год] & " г.), трлн сум"
+		displayFolder: 9. Служебные
+		lineageTag: 411710ac-0ae7-467b-8152-f875f76f6af3
+
+	measure 'Заголовок: вклад' = "Вклад регионов в реальный рост, " & [Выбранный год] & " г., п.п."
+		displayFolder: 9. Служебные
+		lineageTag: e1df5dcb-7b75-4afe-8d5e-5a1334c2473e
+
+	measure 'Заголовок: скаттер' = "Доля в республике и среднегодовой реальный рост за " & [Выбранный год] - 4 & "–" & [Выбранный год] & " гг."
+		displayFolder: 9. Служебные
+		lineageTag: 3578db20-85c0-493c-ac3e-deaa2bd7f947
+
+	measure 'Заголовок: районы' = "Районы и города, " & [Выбранный год] & " г."
+		displayFolder: 9. Служебные
+		lineageTag: 69911fa4-bd26-494b-9904-d5d6d2c40198
+
+	measure 'Заголовок: топ-10' = "Топ-10 районов и городов по объёму, " & [Выбранный год] & " г., млрд сум"
+		displayFolder: 9. Служебные
+		lineageTag: c3da5777-f86c-456d-acfc-cc31f20464ac
+
+	measure 'Цвет: регион' = IF ( SELECTEDVALUE ( 'Территория'[Тип] ) = "Не распределено", "#B8C0C8", "#1F4E79" )
+		displayFolder: 9. Служебные
+		lineageTag: 7c7b131f-08f8-4e73-b671-0301355d75c2
+
+	measure 'Цвет: вклад' = IF ( [Вклад в реальный рост, п.п.] < 0, "#C0504D", "#2A9D8F" )
+		displayFolder: 9. Служебные
+		lineageTag: 7caf493c-3cd3-4b3f-8d90-9f9d382046d6
+
+	measure 'Цвет: реальный рост' =
+			VAR _g = [Реальный рост, %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _g ), BLANK (), _g < 0, "#B03A2E", "#1E7B4F" )
+		displayFolder: 9. Служебные
+		lineageTag: dee78b98-9950-49dc-8ab7-2153500aa31e
+
+	measure 'Фон: реальный рост' =
+			VAR _g = [Реальный рост, %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _g ), BLANK (),
+			        _g < -0.1, "#F2B8B5",
+			        _g < 0, "#FADBD8",
+			        _g < 0.05, "#F4F6F7",
+			        _g < 0.15, "#D4EFDF",
+			        _g < 0.3, "#A9DFBF",
+			        "#7DCEA0"
+			    )
+		displayFolder: 9. Служебные
+		lineageTag: 34d0a394-7aaa-4db8-8efb-2dab6bdf9aa7
+
+	measure 'Объём в сопоставимых ценах, трлн сум' = DIVIDE ( [Объём в сопоставимых ценах, млрд сум], 1000 )
+		formatString: #,0.0
+		displayFolder: 1. Объём
+		lineageTag: 3019248b-0591-4bd3-a076-839f3e856839
+
+	column Служебный
+		dataType: string
+		isHidden
+		lineageTag: ed377a33-688a-43cd-86d4-ba68c3af003c
+		summarizeBy: none
+		sourceColumn: Служебный
+
+	partition _Меры = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Служебный = text], {})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,373 @@
+cultureInfo en-US
+
+	linguisticMetadata =
+			{
+			  "Version": "2.0.0",
+			  "Language": "en-US",
+			  "Entities": {
+			    "table_меры.объём_млрд_сум": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Объём, млрд сум"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Объём, млрд сум": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Объём": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.реальный_рост_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Реальный рост, %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Реальный рост": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Реальный рост (ИФО)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Реальный рост к пред. году": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.доля_в_республике_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Доля в республике, %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Доля в республике": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.реальный_рост_ср_год__5_лет": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Реальный рост, ср.-год. 5 лет"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Реальный рост, в среднем за 5 лет": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Ср.-год. реальный рост": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Реал. рост, ср. 5 лет": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.объём_в_сопоставимых_ценах_млрд_сум": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Объём в сопоставимых ценах, млрд сум"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "table_меры.рост_цен_дефлятор_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Рост цен (дефлятор), %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Рост цен (дефлятор)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.номинальный_рост_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Номинальный рост, %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Номинальный рост": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Номин. рост": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.объём_трлн_сум": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Объём, трлн сум"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "В текущих ценах": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Объём, трлн сум": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Объём работ, трлн сум": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.column_доля_scatter": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "_Доля (scatter)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Доля в республике": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.вклад_в_реальный_рост_п_п_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Вклад в реальный рост, п.п."
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Вклад, п.п.": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.доля_в_регионе_": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Доля в регионе, %"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Доля в регионе": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.объём_топ10_районов": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Объём, топ-10 районов"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Объём, млрд сум": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "территория.район": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Территория",
+			          "ConceptualProperty": "Район"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Район / город": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "table_меры.объём_в_сопоставимых_ценах_трлн_сум": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "_Меры",
+			          "ConceptualProperty": "Объём в сопоставимых ценах, трлн сум"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "В сопоставимых ценах": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    }
+			  }
+			}
+		contentType: json
+

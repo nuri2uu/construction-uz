@@ -1,0 +1,162 @@
+table Территория
+	lineageTag: feae7ba9-90c6-4d68-886d-a78dba2623b6
+
+	column 'Код территории'
+		dataType: string
+		isHidden
+		lineageTag: 5f4ac45b-9845-4f89-b09b-5de790cdb44e
+		summarizeBy: none
+		sourceColumn: Код территории
+
+	column Территория
+		dataType: string
+		lineageTag: 621f0e5d-9a02-451c-bb97-abb007d7e9a3
+		summarizeBy: none
+		sourceColumn: Территория
+
+	column 'Территория (узб.)'
+		dataType: string
+		lineageTag: b4251c18-85a2-4d58-b9de-90f14f7af76a
+		summarizeBy: none
+		sourceColumn: Территория (узб.)
+
+	column 'Уровень №'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 81a0ab9f-f8e4-4115-a758-03f4a996d932
+		summarizeBy: none
+		sourceColumn: Уровень №
+
+	column 'Код региона'
+		dataType: string
+		isHidden
+		lineageTag: 9041c9aa-333c-499e-957e-a056a70c17dd
+		summarizeBy: none
+		sourceColumn: Код региона
+
+	column Тип
+		dataType: string
+		lineageTag: c302c731-786e-448e-97e9-d1b6b3d17867
+		summarizeBy: none
+		sourceColumn: Тип
+
+	column Регион
+		dataType: string
+		lineageTag: dd2acac3-049c-4a0f-a283-17d4b71eb93d
+		summarizeBy: none
+		sourceColumn: Регион
+		sortByColumn: 'Порядок региона'
+
+	column 'Регион (полн.)'
+		dataType: string
+		lineageTag: 875a4863-6ed7-4879-b778-8b3da99b3146
+		summarizeBy: none
+		sourceColumn: Регион (полн.)
+		sortByColumn: 'Порядок региона'
+
+	column Макрорегион
+		dataType: string
+		lineageTag: 28d1ab29-a954-4006-924a-c0e889e5cc77
+		summarizeBy: none
+		sourceColumn: Макрорегион
+
+	column 'Порядок региона'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 999deeeb-58d3-48bf-985b-af2fdcbde23d
+		summarizeBy: none
+		sourceColumn: Порядок региона
+
+	column Район
+		dataType: string
+		lineageTag: 34ad0bac-3d2c-48ce-bbcf-69b46224b3ba
+		summarizeBy: none
+		sourceColumn: Район
+
+	column Уровень
+		dataType: string
+		lineageTag: bdcd86de-66c2-4c0b-8e23-e0792aa464f8
+		summarizeBy: none
+		sourceColumn: Уровень
+		sortByColumn: 'Уровень №'
+
+	partition Территория = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(
+				        File.Contents(pDataFolder & "raw\construction_volume_annual.csv"),
+				        [Delimiter = ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Names = Table.SelectColumns(Promoted, {"Code", "Klassifikator_ru", "Klassifikator"}),
+				    Renamed = Table.RenameColumns(
+				        Names,
+				        {{"Code", "Код территории"}, {"Klassifikator_ru", "Территория"}, {"Klassifikator", "Территория (узб.)"}}
+				    ),
+				    // в нескольких названиях латинская p вместо кириллической р; Город -> г.
+				    FixRu = Table.TransformColumns(
+				        Renamed,
+				        {{"Территория", each Text.Trim(Text.Replace(Text.Replace(Text.Replace(_, "p", "р"), "Город ", "г. "), "город ", "г. ")), type text}}
+				    ),
+				    FixUz = Table.ReplaceValue(FixRu, "Yangiyo‘lshahri", "Yangiyo‘l shahri", Replacer.ReplaceText, {"Территория (узб.)"}),
+				    AddLevel = Table.AddColumn(
+				        FixUz, "Уровень №",
+				        each if [Код территории] = "1700" then 1 else if Text.Length([Код территории]) = 4 then 2 else 3,
+				        Int64.Type
+				    ),
+				    AddRegionCode = Table.AddColumn(AddLevel, "Код региона", each Text.Start([Код территории], 4), type text),
+				    // 5-я цифра кода СОАТО: 4 - город, 2 - район
+				    AddType = Table.AddColumn(
+				        AddRegionCode, "Тип",
+				        each
+				            if [#"Уровень №"] = 1 then "Республика"
+				            else if [#"Уровень №"] = 2 then "Регион"
+				            else if [Код региона] = "1726" then "Район г. Ташкента"
+				            else if Text.Middle([Код территории], 4, 1) = "4" then "Город"
+				            else "Район",
+				        type text
+				    ),
+				
+				    // строки под нераспределённый остаток (сам остаток считается в Факт_Объём)
+				    RegionCodes = Table.SelectRows(AddType, each [#"Уровень №"] = 2)[Код региона],
+				    NotAllocated = Table.FromRows(
+				        List.Transform(RegionCodes, each {_ & "-NR", "Не распределено по районам", null, 3, _, "Не распределено"})
+				            & {{"1700-NR", "Не распределено по регионам", null, 3, "NR", "Не распределено"}},
+				        type table [
+				            #"Код территории" = text, #"Территория" = text, #"Территория (узб.)" = nullable text,
+				            #"Уровень №" = Int64.Type, #"Код региона" = text, #"Тип" = text
+				        ]
+				    ),
+				    AllRows = Table.Combine({AddType, NotAllocated}),
+				
+				    RegionFull = Table.RenameColumns(
+				        Table.SelectColumns(Table.SelectRows(AddType, each [#"Уровень №"] = 2), {"Код региона", "Территория"}),
+				        {{"Территория", "Регион (полн.)"}}
+				    ),
+				    RefJoined = Table.ExpandTableColumn(
+				        Table.NestedJoin(stg_RegionRef, {"Код региона"}, RegionFull, {"Код региона"}, "f", JoinKind.LeftOuter),
+				        "f", {"Регион (полн.)"}
+				    ),
+				    RefAll = Table.Combine({
+				        RefJoined,
+				        #table(
+				            type table [#"Код региона" = text, #"Регион" = text, #"Макрорегион" = text, #"Порядок региона" = Int64.Type, #"Регион (полн.)" = text],
+				            {
+				                {"1700", "Республика Узбекистан", "Республика", 0, "Республика Узбекистан"},
+				                {"NR", "Не распределено", "Не распределено", 99, "Не распределено"}
+				            }
+				        )
+				    }),
+				    Merged = Table.NestedJoin(AllRows, {"Код региона"}, RefAll, {"Код региона"}, "r", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "r", {"Регион", "Регион (полн.)", "Макрорегион", "Порядок региона"}),
+				    AddDistrict = Table.AddColumn(Expanded, "Район", each if [#"Уровень №"] = 3 then [Территория] else null, type nullable text),
+				    AddLevelName = Table.AddColumn(AddDistrict, "Уровень", each {"Республика", "Регион", "Район / город"}{[#"Уровень №"] - 1}, type text),
+				    Result = Table.Sort(AddLevelName, {{"Порядок региона", Order.Ascending}, {"Уровень №", Order.Ascending}, {"Код территории", Order.Ascending}})
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

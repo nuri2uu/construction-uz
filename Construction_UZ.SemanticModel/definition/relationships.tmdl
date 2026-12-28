@@ -1,0 +1,16 @@
+relationship 4c020c73-3906-4139-9f81-02feb2266cd0
+	fromColumn: Факт_Объём.'Код территории'
+	toColumn: Территория.'Код территории'
+
+relationship bd420de7-e7d9-4b6e-887e-070ec4d941cf
+	fromColumn: Факт_Объём.Год
+	toColumn: Год.Год
+
+relationship f5c9d6d8-730a-4fbe-a1d5-3ee2421433bf
+	fromColumn: Факт_Темпы.'Код территории'
+	toColumn: Территория.'Код территории'
+
+relationship b8cb323b-fb6e-4bad-bbec-1fe2b97f6646
+	fromColumn: Факт_Темпы.Год
+	toColumn: Год.Год
+

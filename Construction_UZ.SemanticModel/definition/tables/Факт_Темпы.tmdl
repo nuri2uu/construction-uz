@@ -1,0 +1,66 @@
+/// Индексы физического объёма по всем уровням (республика, регионы, районы)
+table Факт_Темпы
+	isHidden
+	lineageTag: f4625531-24ef-4375-b2ce-bff381df6efa
+
+	column 'Код территории'
+		dataType: string
+		isHidden
+		lineageTag: be02c999-a988-4f50-a3e6-698c2210d465
+		summarizeBy: none
+		sourceColumn: Код территории
+
+	column Год
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b6c8cceb-4f36-4347-8aa9-9e3302e2a3c9
+		summarizeBy: none
+		sourceColumn: Год
+
+	column 'Индекс, %'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: d8115e85-8371-44ae-ad3c-8803ca3d313a
+		summarizeBy: none
+		sourceColumn: Индекс, %
+
+	column 'Объём ПГ, млрд сум'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 6c3fc050-0c26-46b1-97b0-a3452f119e94
+		summarizeBy: sum
+		sourceColumn: Объём ПГ, млрд сум
+
+	column 'Объём в ценах ПГ, млрд сум'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: a8af4134-6d35-4e20-9fa9-e86483ab82fc
+		summarizeBy: sum
+		sourceColumn: Объём в ценах ПГ, млрд сум
+
+	partition Факт_Темпы = m
+		mode: import
+		source =
+				let
+				    Growth = stg_Growth,
+				    // объём прошлого года той же территории = вес для агрегирования индексов
+				    PrevYear = Table.TransformColumns(stg_Volume, {{"Year", each _ + 1, Int64.Type}}),
+				    Joined = Table.ExpandTableColumn(
+				        Table.NestedJoin(Growth, {"Code", "Year"}, PrevYear, {"Code", "Year"}, "pv", JoinKind.LeftOuter),
+				        "pv", {"Volume"}, {"VolumePY"}
+				    ),
+				    AddComparable = Table.AddColumn(Joined, "VolumeComparable", each [VolumePY] * [Index] / 100, type number),
+				    Renamed = Table.RenameColumns(
+				        AddComparable,
+				        {
+				            {"Code", "Код территории"}, {"Year", "Год"}, {"Index", "Индекс, %"},
+				            {"VolumePY", "Объём ПГ, млрд сум"}, {"VolumeComparable", "Объём в ценах ПГ, млрд сум"}
+				        }
+				    )
+				in
+				    Renamed
+

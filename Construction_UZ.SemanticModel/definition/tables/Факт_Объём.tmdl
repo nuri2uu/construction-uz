@@ -1,0 +1,77 @@
+table Факт_Объём
+	isHidden
+	lineageTag: fbb49693-4180-4f7b-ab6a-f550ccb3f93e
+
+	column 'Код территории'
+		dataType: string
+		isHidden
+		lineageTag: b80ca3b3-a618-4e04-ae4e-2d2dc6cd95af
+		summarizeBy: none
+		sourceColumn: Код территории
+
+	column Год
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6f559045-edac-4087-9459-9d6d45d99504
+		summarizeBy: none
+		sourceColumn: Год
+
+	column 'Объём, млрд сум'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 8598a129-a0df-4f95-a782-12ef9fffec71
+		summarizeBy: sum
+		sourceColumn: Объём, млрд сум
+
+	partition Факт_Объём = m
+		mode: import
+		source =
+				let
+				    Volume = stg_Volume,
+				    Districts = Table.SelectRows(Volume, each Text.Length([Code]) = 7),
+				    Regions = Table.SelectRows(Volume, each Text.Length([Code]) = 4 and [Code] <> "1700"),
+				    Republic = Table.SelectRows(Volume, each [Code] = "1700"),
+				
+				    // остаток региона = итог региона минус сумма районов и городов
+				    DistrictsByRegion = Table.Group(
+				        Table.AddColumn(Districts, "RegionCode", each Text.Start([Code], 4), type text),
+				        {"RegionCode", "Year"},
+				        {{"DistrictsTotal", each List.Sum([Volume]), type number}}
+				    ),
+				    RegionJoin = Table.ExpandTableColumn(
+				        Table.NestedJoin(Regions, {"Code", "Year"}, DistrictsByRegion, {"RegionCode", "Year"}, "d", JoinKind.LeftOuter),
+				        "d", {"DistrictsTotal"}
+				    ),
+				    RegionNR = Table.FromRecords(
+				        Table.TransformRows(
+				            RegionJoin,
+				            each [Code = [Code] & "-NR", Year = [Year], Volume = [Volume] - List.Sum({[DistrictsTotal], 0})]
+				        ),
+				        type table [Code = text, Year = Int64.Type, Volume = number]
+				    ),
+				
+				    // остаток республики = итог республики минус сумма регионов
+				    RegionsByYear = Table.Group(Regions, {"Year"}, {{"RegionsTotal", each List.Sum([Volume]), type number}}),
+				    RepublicJoin = Table.ExpandTableColumn(
+				        Table.NestedJoin(Republic, {"Year"}, RegionsByYear, {"Year"}, "r", JoinKind.LeftOuter),
+				        "r", {"RegionsTotal"}
+				    ),
+				    RepublicNR = Table.FromRecords(
+				        Table.TransformRows(
+				            RepublicJoin,
+				            each [Code = "1700-NR", Year = [Year], Volume = [Volume] - List.Sum({[RegionsTotal], 0})]
+				        ),
+				        type table [Code = text, Year = Int64.Type, Volume = number]
+				    ),
+				
+				    Combined = Table.Combine({Districts, RegionNR, RepublicNR}),
+				    Rounded = Table.TransformColumns(Combined, {{"Volume", each Number.Round(_, 1), type number}}),
+				    NonZero = Table.SelectRows(Rounded, each [Volume] <> 0),
+				    Renamed = Table.RenameColumns(NonZero, {{"Code", "Код территории"}, {"Year", "Год"}, {"Volume", "Объём, млрд сум"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+
